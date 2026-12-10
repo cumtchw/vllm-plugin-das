@@ -67,9 +67,11 @@ def parallel_pd_enabled(config):
         from .ep_dfly_graph import enabled as ep_dfly_graph
         graph = ep_dfly_graph(config)
     if model.enforce_eager is False and tp_dp:
-        from .tp_dp_graph import native_pd_consumer_requested, validate_config
+        from .tp_dp_graph import (
+            native_pd_consumer_requested, native_pd_producer_requested, validate_config,
+        )
 
-        graph = native_pd_consumer_requested(config)
+        graph = native_pd_consumer_requested(config) or native_pd_producer_requested(config)
         if graph:
             validate_config(config)
     if (not (model.enforce_eager is True or graph) or not config.use_v2_model_runner
@@ -81,7 +83,7 @@ def parallel_pd_enabled(config):
             or config.cache_config.cache_dtype != "fp8_ds_mla"
             or not priority.rms_norm or priority.rms_norm[0] != "native"
             or not priority.fused_add_rms_norm or priority.fused_add_rms_norm[0] != "native"):
-        raise ValueError("Parallel Flash PD requires bounded eager/consumer-Graph W4A8, native norms and FP8 MLA; DFly needs explicit admission and HiSparse is unsupported")
+        raise ValueError("Parallel Flash PD requires bounded eager/opt-in Graph W4A8, native norms and FP8 MLA; DFly needs explicit admission and HiSparse is unsupported")
     return True
 
 
