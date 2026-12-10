@@ -107,7 +107,8 @@ def test_small_transport_cannot_admit_larger_or_invalid_budget(field, value):
 
 
 @pytest.mark.parametrize('tp,dp', [(1, 4), (1, 8), (2, 2), (2, 4), (4, 2)])
-def test_core_expert_partition_preserves_dense_tp_and_dp(monkeypatch, tp, dp):
+@pytest.mark.parametrize('budget,capacity', [(64, 64), (64, 384), (96, 384), (192, 384), (384, 384)])
+def test_core_expert_partition_preserves_dense_tp_and_dp(monkeypatch, tp, dp, budget, capacity):
     import torch
     from vllm.model_executor.layers.fused_moe import config as core
     from hcu_vllm_das.models.hy_v4_flash.deepep1536_w4a8_moe import FlashDeepEP1536Method
@@ -124,12 +125,17 @@ def test_core_expert_partition_preserves_dense_tp_and_dp(monkeypatch, tp, dp):
             intermediate_size=1536, experts_per_token=16, in_dtype=torch.bfloat16,
             activation=NS(value='silu'), has_bias=False, is_lora_enabled=False,
             swiglu_limit=10, swiglu_alpha=None, swiglu_beta=None,
-            apply_router_weight_on_input=False, max_num_tokens=384)
+            apply_router_weight_on_input=False, max_num_tokens=budget)
         buffer = NS(group=NS(size=lambda: tp * dp, rank=lambda: rank),
             runtime=NS(get_num_rdma_ranks=lambda: 1), low_latency_mode=True, num_rdma_bytes=4096)
-        method = FlashDeepEP1536Method(moe, buffer, 384)
+        method = FlashDeepEP1536Method(moe, buffer, capacity)
         assert method._ranks == tp * dp and method._local == 512 // (tp * dp)
         assert (cfg.parallel_config.tensor_parallel_size, cfg.parallel_config.data_parallel_size) == (tp, dp)
+        for invalid in (0, -1, True, 1.5, capacity + 1, 8193):
+            moe.max_num_tokens = invalid
+            with pytest.raises(ValueError, match='Flash native1536 LL'):
+                FlashDeepEP1536Method(moe, buffer, capacity)
+        moe.max_num_tokens = budget
 
 
 @pytest.mark.parametrize('section,field,value', [

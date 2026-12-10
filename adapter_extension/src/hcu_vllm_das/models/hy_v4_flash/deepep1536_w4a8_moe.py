@@ -136,7 +136,7 @@ class FlashDeepEP1536Method(FusedMoEMethodBase):
                 or moe.swiglu_alpha not in (None, 1.) or moe.swiglu_beta not in (None, 0.)
                 or moe.apply_router_weight_on_input or type(moe.max_num_tokens) is not int
                 or type(capacity) is not int or capacity not in (64, 384)
-                or not capacity <= moe.max_num_tokens <= 8192):
+                or not 1 <= moe.max_num_tokens <= capacity):
             raise ValueError('Flash native1536 LL requires EP4/8 with unsharded latent W4A8 experts and matching DP')
         if (buffer.group.size() != ranks or buffer.group.rank() != parallel.ep_rank
                 or buffer.runtime.get_num_rdma_ranks() != 1
