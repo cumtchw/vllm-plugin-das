@@ -74,6 +74,12 @@ def parallel_pd_enabled(config):
         graph = native_pd_consumer_requested(config) or native_pd_producer_requested(config)
         if graph:
             validate_config(config)
+    if model.enforce_eager is False and ht:
+        from .ht_prefill_graph import requested, validate_config
+
+        graph = requested(config)
+        if graph:
+            validate_config(config, require_splitting=True)
     if (not (model.enforce_eager is True or graph) or not config.use_v2_model_runner
             or hf.model_type != "hy_v4_flash" or model.quantization != "compressed-tensors"
             or (mm is not None and mm.language_model_only is not True)
