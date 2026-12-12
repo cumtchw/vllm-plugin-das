@@ -131,6 +131,38 @@ owner 在服务启动/加载期间保持存活。主存、memlock、NUMA、共�
 
 ## 代码入口与验证
 
+### 完整 PD 联测代理
+
+补充提供本次实测使用的 [PD proxy](pd_proxy/serve_official_pd_proxy.py) 和固定的官方源码，
+不依赖原实验目录、节点 SSH 或控制脚本。官方源码保持原样，提交和 SHA256 见
+[来源说明](pd_proxy/upstream_pd_5f1df80d/PROVENANCE.md)。封装仅增加 `/health` 和 `/v1/models`；
+它不替代两侧 Mooncake KV connector，也不修复模型或算子正确性。
+
+在能访问两侧服务的独立环境中准备 `fastapi`、`httpx`、`uvicorn`，先检查 CLI：
+
+```bash
+python3 experiments/hy4_flash_share_20261212/pd_proxy/serve_official_pd_proxy.py --help
+```
+
+填写本次节点的地址和端口后启动，例如：
+
+```bash
+export P_URL=http://P_HOST:P_HTTP_PORT
+export D_URL=http://D_HOST:D_HTTP_PORT
+export P_BOOTSTRAP_PORT=18621
+python3 experiments/hy4_flash_share_20261212/pd_proxy/serve_official_pd_proxy.py \
+  --host 127.0.0.1 --port 8000 \
+  --prefill "$P_URL" "$P_BOOTSTRAP_PORT" --decode "$D_URL"
+```
+
+`P_BOOTSTRAP_PORT` 必须与实际 P 服务设置一致，不是 P 的 HTTP 端口。
+客户端访问 proxy 的 `/v1/completions` 或 `/v1/chat/completions`；`/health` 会检查 bootstrap
+和两侧服务的健康状态，但不表示精度、性能或 KV 传输验收通过。
+多实例可重复指定 `--prefill`/`--decode`；该固定版本采用轮转分发，不是容量感知的动态配平器。
+仅在可信网络使用；默认本机绑定，不含身份认证、TLS、限流和生产安全加固。
+
+### 模型适配入口
+
 P MegaMoE：`adapter_extension/src/hcu_vllm_das/models/hy_v4_flash/` 下的
 `megamoe_runtime.py`、`megamoe_w4a8.py`、`pcp_ep_ht_runtime.py`、`ht_prefill_graph.py`、
 `hy4_pcp_mooncake` 对应模块及 `shared_engram.py`；通用 provider 在 `adapter_extension/src/hcu_vllm_das/moe/`。
