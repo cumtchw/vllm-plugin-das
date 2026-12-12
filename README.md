@@ -1,5 +1,10 @@
 # vLLM HCU Plugin — v0.33.0
 
+Temporary HY4 Flash P/D reference branch: see
+[role snapshots, dependencies and startup notes](experiments/hy4_flash_share_20261212/README.md).
+The default tree is the PCP8+EP8 MegaMoE producer; use the recorded role
+worktrees for decode or P03. This is not a unified, qualified runtime merge.
+
 [English](README.md) | [简体中文](README.zh-CN.md)
 
 This release line provides optional HCU optimizations for official vLLM 0.33
