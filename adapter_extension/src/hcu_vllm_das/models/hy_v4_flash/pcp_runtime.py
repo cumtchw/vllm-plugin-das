@@ -15,22 +15,18 @@ _PLANNER_ABI = {
 
 def reviewed_planner_abi(name, digest):
     """Recognize the reviewed Core PCP backport during publication."""
-    return (os.environ.get("HCU_HY4_FLASH_EXPERIMENTAL_PCP") == "1"
-            and os.environ.get("HCU_VLLM_HY4_HISPARSE") != "1"
+    return (os.environ.get("HCU_VLLM_HY4_HISPARSE") != "1"
             and name in _PLANNER_ABI and digest == _PLANNER_ABI[name])
 
 
 def requested(config):
-    return (
-        os.environ.get("HCU_HY4_FLASH_EXPERIMENTAL_PCP") == "1"
-        and (getattr(config, "additional_config", None) or {}).get("hy4_flash_pcp") is True
-    )
+    return (getattr(config, "additional_config", None) or {}).get("hy4_flash_pcp") is True
 
 
 def enabled(config):
     if not requested(config):
         return False
-    if os.environ.get("HCU_HY4_FLASH_EXPERIMENTAL_PCP_EP_HT") == "1":
+    if (getattr(config, "additional_config", None) or {}).get("hy4_flash_pcp_ep_ht") is True:
         from .pcp_ep_ht_runtime import requested as ht_requested, validate_config as validate_ht
 
         if ht_requested(config):
@@ -82,11 +78,10 @@ def enabled(config):
         raise ValueError("Flash PCP trial requires the real HY4 Flash latent expert geometry")
     transfer = config.kv_transfer_config
     if transfer is not None and not (
-            os.environ.get("HCU_HY4_FLASH_EXPERIMENTAL_PD") == "1"
-            and transfer.kv_connector == "MooncakeConnector"
+            transfer.kv_connector == "MooncakeConnector"
             and transfer.kv_connector_module_path == "hcu_vllm_das.hy4_pcp_mooncake"
             and transfer.kv_role == "kv_producer"):
-        raise ValueError("Flash PCP PD trial requires the PCP-aware Mooncake producer opt-in")
+        raise ValueError("Flash PCP PD requires the PCP-aware Mooncake producer")
     return True
 
 
