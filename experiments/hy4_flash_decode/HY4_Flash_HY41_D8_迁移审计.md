@@ -26,3 +26,13 @@ HY4.1 的整套 D8 环境不能原样覆盖 HY4-Flash。当前 HY4-Flash 与 HY4
 6. 环境变量与内核内部校验
 
 因此，直接复制 `HY41_D109=1`、`HY41_D111=1` 或整个 HY41 目录不能让 HY4-Flash 自动获得同样收益，最常见结果是守卫不命中后回退，或者在预热校验阶段退出。
+
+## 当前迁移进度
+
+已在独立 `tp248` 工作区接入 HY41 的公共 D8 路径，包含 `hy41_ops`、QNorm、RoPE、gate、QKV 打包、Engram packed projection、DP8 graph policy、IndexPool fusion 相关模块，以及 DP8 运行时缺失的辅助模块。所有新增 Python 文件已通过 `compileall`。
+
+当前还需要在本机完成 DP8 服务启动和端到端 A/B。服务第一次失败的原因是工作区仍使用旧的 TP2×DP4 `ep_dfly_graph.py`。替换为 S7 的 DP8×EP8 版本后，拓扑校验已经通过，剩余失败来自当前容器的 RCCL 初始化提示 `Attribute arch of node cpu not found`，这属于通信运行环境问题，和 D109/D111/D128 的权重兼容性无关。
+
+## 对“整套 HY41 环境能否抄过来”的准确结论
+
+可以把 HY41 作为 HY4-Flash D8 的迁移基线，目录、custom-op 注册、graph policy、QNorm/RoPE/gate、Engram、IndexPool 和 DP8 运行时都可以整体带过来，再用 HY4-Flash 的 shape 和权重守卫启用。D109/D111/D128 的专用 head kernel 需要保留为条件分支。HY4-Flash 没有 HY4.1 的独立 FP8 草稿词表头时，这三类 kernel 不应强行调用。它们的 shape 选优框架仍然有价值，后续可以对共享 BF16 head 的实际矩阵重新 tune。
