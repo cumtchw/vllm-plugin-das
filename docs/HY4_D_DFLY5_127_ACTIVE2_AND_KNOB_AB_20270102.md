@@ -173,3 +173,5 @@ C16 的 P99 TPOT 为 7.13/6.94 ms，客户文档的门槛定义是 mean TPOT，�
 ## `D8_FULL_SCORE_LIMIT=393216` 启动验证
 
 为尝试让 256K 请求使用更大的 FP8 score graph，临时把 256K 的 `D8_FULL_SCORE_LIMIT` 从 131072 改为 393216。服务在 graph warmup 阶段报 `unsupported score graph`，没有进入健康状态，也没有产生性能数据。已恢复 131072 并重新完成服务启动，当前正式配置不改变该上限。
+
+恢复后的服务短基线为 127、active2、C16、40 条请求全部成功，mean TPOT **6.532 ms**，P99 **6.789 ms**。这是服务恢复检查，不替换前面按客户口径完成的 200 条正式结果。
