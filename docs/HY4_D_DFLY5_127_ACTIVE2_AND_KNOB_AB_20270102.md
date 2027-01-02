@@ -123,3 +123,7 @@ C16 的 P99 TPOT 为 7.13/6.94 ms，客户文档的门槛定义是 mean TPOT，�
 ## 2027-01-02 EP NCCL channel 筛选
 
 完整 trace 中 `ncclDevKernel_Generic_4` 的累计时间最高，因此在 127、DP8+EP8、active2、C16 短回放中单独设置 `NCCL_MIN_NCHANNELS=1` 和 `NCCL_MAX_NCHANNELS=1`。两轮 mean TPOT 为 6.633/6.658 ms，均值约 6.646 ms，未优于默认 channel 配置，输出吞吐也没有提升。实验结束后已恢复默认 NCCL 配置，未保留该环境变量。
+
+## 2027-01-02 active1 并发筛选
+
+为排除 active2 之外的低并发配置，在 127、DP8+EP8、DFly5、active1 下执行 C24 两轮短回放，各 40 条，均成功。mean TPOT 为 7.920/7.931 ms，P99 为 8.254/8.203 ms，输出吞吐约 949 tok/s。该配置明显劣于 active2+C16，已恢复 active2，未纳入正式候选。
