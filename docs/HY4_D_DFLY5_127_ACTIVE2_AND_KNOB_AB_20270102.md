@@ -119,3 +119,7 @@ C16 的 P99 TPOT 为 7.13/6.94 ms，客户文档的门槛定义是 mean TPOT，�
 ## 2027-01-02 D8 gate quant warp 筛选
 
 针对完整 trace 中 `_gate_quant` 的调用，临时将 HY4.1 `tuned8.py` 里 16384 宽度的 gate quant 从 16 个 warp 改为 8 个 warp，在 127、active2、C16、40 条短回放下执行两轮，结果为 6.632/6.578 ms，平均 6.605 ms。与原 16-warp 短测 6.741/6.453 ms 的平均 6.597 ms 相比没有稳定收益，输出吞吐也没有提升，因此已恢复 16-warp 配置，未保留该修改。
+
+## 2027-01-02 EP NCCL channel 筛选
+
+完整 trace 中 `ncclDevKernel_Generic_4` 的累计时间最高，因此在 127、DP8+EP8、active2、C16 短回放中单独设置 `NCCL_MIN_NCHANNELS=1` 和 `NCCL_MAX_NCHANNELS=1`。两轮 mean TPOT 为 6.633/6.658 ms，均值约 6.646 ms，未优于默认 channel 配置，输出吞吐也没有提升。实验结束后已恢复默认 NCCL 配置，未保留该环境变量。
